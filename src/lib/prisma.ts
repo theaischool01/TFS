@@ -89,9 +89,36 @@ const globalForPrisma = globalThis as unknown as {
   prisma: AppPrismaClient | undefined;
 };
 
-export const prisma: AppPrismaClient =
-  globalForPrisma.prisma ?? createPrismaClient();
+let cachedClient: AppPrismaClient | undefined;
 
-if (process.env.NODE_ENV !== "production") {
-  globalForPrisma.prisma = prisma;
+function getPrismaClient(): AppPrismaClient {
+  if (globalForPrisma.prisma) {
+    return globalForPrisma.prisma;
+  }
+  if (!cachedClient) {
+    cachedClient = createPrismaClient();
+    if (process.env.NODE_ENV !== "production") {
+      globalForPrisma.prisma = cachedClient;
+    }
+  }
+  return cachedClient;
 }
+
+// Lazy proxy so Next.js build-time route collection ("Collecting page data")
+// does not eagerly validate runtime-only env vars (DATABASE_URL, DIRECT_URL, AUTH_SECRET)
+// or open DB connections before the server actually starts.
+export const prisma: AppPrismaClient = new Proxy({} as AppPrismaClient, {
+  get(_target, prop) {
+    if (
+      prop === "then" ||
+      prop === "__esModule" ||
+      prop === "$$typeof" ||
+      typeof prop === "symbol"
+    ) {
+      return undefined;
+    }
+    const client = getPrismaClient();
+    const value = Reflect.get(client, prop, client);
+    return typeof value === "function" ? value.bind(client) : value;
+  },
+});
