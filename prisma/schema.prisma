@@ -1,0 +1,192 @@
+// Neon PostgreSQL database.
+// Status, role, priority, payment state, and stage values are stored as text and validated in src/lib/constants.ts.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model Department {
+  id          String       @id @default(cuid())
+  name        String       @unique
+  code        String       @unique
+  description String       @default("")
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  users       User[]
+  files       FileRecord[]
+  workItems   WorkItem[]
+}
+
+model User {
+  id                  String             @id @default(cuid())
+  email               String             @unique
+  passwordHash        String
+  name                String
+  role                String
+  departmentId        String?
+  department          Department?        @relation(fields: [departmentId], references: [id])
+  active              Boolean            @default(true)
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
+  auditLogs           AuditLog[]
+  stageUpdates        FileStageHistory[]
+  uploadedDocuments   Document[]
+  paidCourtCases      CourtCase[]        @relation("CourtCasePaidBy")
+  sentCourtCases      CourtCase[]        @relation("CourtCaseSentBy")
+  approvedCourtCases  CourtCase[]        @relation("CourtCaseApprovedBy")
+  rejectedCourtCases  CourtCase[]        @relation("CourtCaseRejectedBy")
+
+  @@index([role, active])
+  @@index([departmentId])
+}
+
+model CourtCase {
+  id               String     @id @default(cuid())
+  courtNumber      String
+  caseNumber       String
+  contemptNumber   String?
+  ritNumber        String?
+  token            String?
+  status           String
+  hearingDate      DateTime   // Hearing date (IST start of day)
+  complianceAmount Float?
+  paymentStatus    String     @default("Not due")
+  paymentReference String?
+  paidOn           DateTime?
+  paidById         String?
+  paidBy           User?      @relation("CourtCasePaidBy", fields: [paidById], references: [id])
+  sentOn           DateTime?
+  sentById         String?
+  sentBy           User?      @relation("CourtCaseSentBy", fields: [sentById], references: [id])
+  approvedOn       DateTime?
+  approvedById     String?
+  approvedBy       User?      @relation("CourtCaseApprovedBy", fields: [approvedById], references: [id])
+  approvalRemark   String?
+  rejectionRemark  String?
+  rejectedOn       DateTime?
+  rejectedById     String?
+  rejectedBy       User?      @relation("CourtCaseRejectedBy", fields: [rejectedById], references: [id])
+  active           Boolean    @default(true)
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+  documents        Document[]
+
+  @@index([active, status])
+  @@index([active, hearingDate])
+  @@index([active, paymentStatus])
+}
+
+model Document {
+  id           String    @id @default(cuid())
+  courtCaseId  String
+  courtCase    CourtCase @relation(fields: [courtCaseId], references: [id])
+  kind         String    @default("CASE_DOCUMENT") // CASE_DOCUMENT | COMPLIANCE_REPORT
+  originalName String
+  storedPath   String
+  mimeType     String
+  sizeBytes    Int
+  version      Int       @default(1)
+  isCurrent    Boolean   @default(true)
+  reportNumber String?
+  uploadedById String
+  uploadedBy   User      @relation(fields: [uploadedById], references: [id])
+  uploadedAt   DateTime  @default(now())
+
+  @@index([courtCaseId, kind, isCurrent])
+  @@index([courtCaseId, uploadedAt])
+}
+
+model Meeting {
+  id          String   @id @default(cuid())
+  title       String
+  date        String   // IST YYYY-MM-DD
+  time        String   // IST HH:mm
+  scheduledAt DateTime // Parsed IST timestamp for hour-based alert checks
+  location    String
+  attendees   String
+  priority    String
+  notes       String   @default("")
+  status      String   @default("Scheduled")
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([active, date])
+  @@index([active, scheduledAt])
+  @@index([active, status])
+}
+
+model FileRecord {
+  id             String             @id @default(cuid())
+  fileNumber     String
+  subject        String
+  departmentId   String
+  department     Department         @relation(fields: [departmentId], references: [id])
+  currentStage   String
+  stageEnteredAt DateTime           @default(now())
+  urgent         Boolean            @default(false)
+  dueDate        DateTime           // IST start of day
+  remarks        String             @default("")
+  active         Boolean            @default(true)
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+  stageHistory   FileStageHistory[]
+
+  @@index([fileNumber])
+  @@index([active, departmentId])
+  @@index([active, currentStage])
+  @@index([active, dueDate])
+}
+
+model FileStageHistory {
+  id          String     @id @default(cuid())
+  fileId      String
+  file        FileRecord @relation(fields: [fileId], references: [id])
+  stage       String
+  enteredAt   DateTime
+  exitedAt    DateTime?
+  remarks     String     @default("")
+  updatedById String?
+  updatedBy   User?      @relation(fields: [updatedById], references: [id])
+  createdAt   DateTime   @default(now())
+
+  @@index([fileId, enteredAt])
+}
+
+model WorkItem {
+  id           String     @id @default(cuid())
+  title        String
+  departmentId String
+  department   Department @relation(fields: [departmentId], references: [id])
+  owner        String
+  status       String
+  dueDate      DateTime   // IST start of day
+  active       Boolean    @default(true)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  @@index([active, departmentId])
+  @@index([active, status])
+  @@index([active, dueDate])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  entityType String
+  entityId   String
+  action     String
+  actorId    String
+  actor      User     @relation(fields: [actorId], references: [id])
+  oldValues  String?
+  newValues  String?
+  createdAt  DateTime @default(now())
+
+  @@index([entityType, entityId, createdAt])
+  @@index([createdAt])
+}
