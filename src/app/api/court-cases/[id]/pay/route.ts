@@ -12,7 +12,11 @@ import {
   generateComplianceReportNumber,
   generateComplianceReportPdf,
 } from "@/lib/pdf";
-import { removeStoredFileQuietly, saveDocumentBuffer } from "@/lib/storage";
+import {
+  removeStoredFileQuietly,
+  saveDocumentBuffer,
+  toPrismaBytes,
+} from "@/lib/storage";
 
 const paySchema = z.object({
   payment_reference: z
@@ -148,6 +152,7 @@ export async function POST(
           storedPath: storedReportPath!,
           mimeType: "application/pdf",
           sizeBytes: pdfBuffer.length,
+          content: toPrismaBytes(pdfBuffer),
           version: nextVersion,
           isCurrent: true,
           reportNumber,

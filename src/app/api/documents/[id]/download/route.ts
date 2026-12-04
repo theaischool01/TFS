@@ -2,7 +2,10 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireApiAuth } from "@/lib/auth";
 import { canRoleViewDocument } from "@/lib/courtCases";
-import { readDocumentBuffer, sanitizeOriginalFileName } from "@/lib/storage";
+import {
+  readDocumentBufferWithFallback,
+  sanitizeOriginalFileName,
+} from "@/lib/storage";
 
 // Strictly restricted to roles permitted to view court cases: advocate, secretary, admin.
 export async function GET(
@@ -38,7 +41,10 @@ export async function GET(
   }
 
   try {
-    const fileBytes = await readDocumentBuffer(doc.storedPath);
+    const fileBytes = await readDocumentBufferWithFallback(
+      doc.storedPath,
+      doc.content
+    );
     const safeName = sanitizeOriginalFileName(doc.originalName);
 
     return new NextResponse(new Uint8Array(fileBytes), {

@@ -41,6 +41,23 @@ export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
 export const DOCUMENT_KINDS = ["CASE_DOCUMENT", "COMPLIANCE_REPORT"] as const;
 export type DocumentKind = (typeof DOCUMENT_KINDS)[number];
 
+export const SOURCE_CHANNELS = ["web_portal", "google_forms"] as const;
+export type SourceChannel = (typeof SOURCE_CHANNELS)[number];
+
+export const SOURCE_CHANNEL_LABELS: Record<SourceChannel, string> = {
+  web_portal: "Web Portal",
+  google_forms: "Received via Google Form",
+};
+
+export const EXTERNAL_SUBMISSION_STATUSES = [
+  "IMPORTED",
+  "PENDING_REVIEW",
+  "REJECTED",
+  "FAILED",
+] as const;
+export type ExternalSubmissionStatus =
+  (typeof EXTERNAL_SUBMISSION_STATUSES)[number];
+
 export const SECRETARIAT_STAGES = [
   "Section",
   "Assistant Secretary",
@@ -77,6 +94,7 @@ export const AUDIT_ENTITY_TYPES = [
   "FileRecord",
   "WorkItem",
   "User",
+  "ExternalSubmission",
 ] as const;
 export type AuditEntityType = (typeof AUDIT_ENTITY_TYPES)[number];
 

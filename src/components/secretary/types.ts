@@ -55,6 +55,8 @@ export interface SecretaryCourtCaseRow {
   rejection_remark: string | null;
   rejected_on_ist: string | null;
   rejected_by_name: string | null;
+  source_channel?: string;
+  source_label?: string | null;
   payment_url: string | null;
   current_document: SerializedDocument | null;
   current_compliance_report: SerializedDocument | null;
@@ -294,6 +296,12 @@ export function buildCourtCaseDetail(
     fields.push({
       label: "Last Rejection Remark",
       value: `${c.rejection_remark}${c.rejected_by_name ? ` — ${c.rejected_by_name}` : ""}`,
+    });
+  }
+  if (c.source_channel === "google_forms") {
+    fields.push({
+      label: "Source",
+      value: "Received via Google Form",
     });
   }
 

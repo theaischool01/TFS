@@ -5,7 +5,31 @@ import { getConfig } from "./config";
 
 export const MAX_DOCUMENT_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
 
-export type StorageBucket = "court-cases" | "compliance-reports";
+export type StorageBucket =
+  | "court-cases"
+  | "compliance-reports"
+  | "intake-documents";
+
+export function computeBufferSha256(buffer: Buffer): string {
+  return crypto.createHash("sha256").update(buffer).digest("hex");
+}
+
+export function shouldPersistToDisk(): boolean {
+  const { storageMode } = getConfig();
+  return storageMode === "local" || storageMode === "hybrid";
+}
+
+export function shouldPersistToDatabase(): boolean {
+  const { storageMode } = getConfig();
+  return storageMode === "database" || storageMode === "hybrid";
+}
+
+export function toPrismaBytes(buffer: Buffer): Uint8Array<ArrayBuffer> | null {
+  if (!shouldPersistToDatabase()) return null;
+  const copy = new Uint8Array(new ArrayBuffer(buffer.length));
+  copy.set(buffer);
+  return copy;
+}
 
 export interface ValidatedDocumentFile {
   extension: ".pdf" | ".doc" | ".docx";
@@ -115,21 +139,39 @@ function getStorageRoot(): string {
   return path.resolve(process.cwd(), uploadStorageDir);
 }
 
-// Single storage boundary so local disk storage can be replaced with cloud object storage later.
+// Single storage boundary so local disk storage can be backed by Railway volumes,
+// PostgreSQL BYTEA fallback (hybrid/database mode), or cloud object storage later.
 export async function saveDocumentBuffer(
   bucket: StorageBucket,
   extension: ".pdf" | ".doc" | ".docx",
   buffer: Buffer
 ): Promise<string> {
+  const generatedName = `${crypto.randomUUID()}${extension}`;
+  const relativePath = `${bucket}/${generatedName}`;
+
+  if (!shouldPersistToDisk()) {
+    return relativePath;
+  }
+
   const root = getStorageRoot();
   const dir = path.join(root, bucket);
-  await fs.mkdir(dir, { recursive: true });
+  try {
+    await fs.mkdir(dir, { recursive: true });
+    const fullPath = path.join(dir, generatedName);
+    await fs.writeFile(fullPath, buffer);
+  } catch (err) {
+    // In hybrid mode, database BYTEA persistence keeps documents durable even on read-only disks
+    if (shouldPersistToDatabase()) {
+      console.warn(
+        "[storage] Disk write skipped in hybrid mode; falling back to PostgreSQL persistence.",
+        err instanceof Error ? err.message : ""
+      );
+      return relativePath;
+    }
+    throw err;
+  }
 
-  const generatedName = `${crypto.randomUUID()}${extension}`;
-  const fullPath = path.join(dir, generatedName);
-  await fs.writeFile(fullPath, buffer);
-
-  return `${bucket}/${generatedName}`;
+  return relativePath;
 }
 
 export async function readDocumentBuffer(storedPath: string): Promise<Buffer> {
@@ -140,6 +182,29 @@ export async function readDocumentBuffer(storedPath: string): Promise<Buffer> {
     throw new Error("Invalid document storage path");
   }
   return fs.readFile(resolved);
+}
+
+export async function readDocumentBufferWithFallback(
+  storedPath: string,
+  dbContent?: Uint8Array | Buffer | null
+): Promise<Buffer> {
+  const { storageMode } = getConfig();
+  if (storageMode !== "database") {
+    try {
+      return await readDocumentBuffer(storedPath);
+    } catch {
+      if (dbContent && dbContent.length > 0) {
+        return Buffer.from(dbContent);
+      }
+      throw new Error("Document file could not be read from storage");
+    }
+  }
+
+  if (dbContent && dbContent.length > 0) {
+    return Buffer.from(dbContent);
+  }
+  // Last-resort check on disk for legacy seeded files stored before database mode
+  return readDocumentBuffer(storedPath);
 }
 
 export async function removeStoredFileQuietly(

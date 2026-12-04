@@ -27,7 +27,11 @@ export async function GET(
   const typedEntity = entityType as AuditEntityType;
 
   // Enforce strict per-role entity access
-  if (user.role === "advocate" && typedEntity !== "CourtCase") {
+  if (
+    user.role === "advocate" &&
+    typedEntity !== "CourtCase" &&
+    typedEntity !== "ExternalSubmission"
+  ) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
   if (user.role === "assistant" && typedEntity !== "Meeting") {
@@ -121,7 +125,18 @@ export async function GET(
     });
     const docs = await prisma.document.findMany({
       where: { courtCaseId: entityId },
-      include: { uploadedBy: { select: { name: true } } },
+      select: {
+        id: true,
+        kind: true,
+        originalName: true,
+        mimeType: true,
+        sizeBytes: true,
+        version: true,
+        isCurrent: true,
+        reportNumber: true,
+        uploadedAt: true,
+        uploadedBy: { select: { name: true } },
+      },
       orderBy: [{ uploadedAt: "desc" }],
     });
     const paymentStatus = courtCase?.paymentStatus ?? "Not due";

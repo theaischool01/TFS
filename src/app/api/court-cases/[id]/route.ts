@@ -16,6 +16,7 @@ import {
 import {
   removeStoredFileQuietly,
   saveDocumentBuffer,
+  toPrismaBytes,
   validateUploadedDocument,
 } from "@/lib/storage";
 
@@ -237,6 +238,7 @@ export async function PATCH(
             storedPath,
             mimeType: validatedDoc.file.mimeType,
             sizeBytes: validatedDoc.file.sizeBytes,
+            content: fileBuffer ? toPrismaBytes(fileBuffer) : null,
             version: nextVersion,
             isCurrent: true,
             uploadedById: user.id,

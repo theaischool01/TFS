@@ -39,8 +39,10 @@ model User {
   uploadedDocuments   Document[]
   paidCourtCases      CourtCase[]        @relation("CourtCasePaidBy")
   sentCourtCases      CourtCase[]        @relation("CourtCaseSentBy")
-  approvedCourtCases  CourtCase[]        @relation("CourtCaseApprovedBy")
-  rejectedCourtCases  CourtCase[]        @relation("CourtCaseRejectedBy")
+  approvedCourtCases          CourtCase[]          @relation("CourtCaseApprovedBy")
+  rejectedCourtCases          CourtCase[]          @relation("CourtCaseRejectedBy")
+  assignedExternalSubmissions ExternalSubmission[] @relation("ExternalSubmissionAdvocate")
+  reviewedExternalSubmissions ExternalSubmission[] @relation("ExternalSubmissionReviewer")
 
   @@index([role, active])
   @@index([departmentId])
@@ -70,16 +72,19 @@ model CourtCase {
   approvalRemark   String?
   rejectionRemark  String?
   rejectedOn       DateTime?
-  rejectedById     String?
-  rejectedBy       User?      @relation("CourtCaseRejectedBy", fields: [rejectedById], references: [id])
-  active           Boolean    @default(true)
-  createdAt        DateTime   @default(now())
-  updatedAt        DateTime   @updatedAt
-  documents        Document[]
+  rejectedById       String?
+  rejectedBy         User?               @relation("CourtCaseRejectedBy", fields: [rejectedById], references: [id])
+  sourceChannel      String              @default("web_portal") // web_portal | google_forms
+  active             Boolean             @default(true)
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+  documents          Document[]
+  externalSubmission ExternalSubmission?
 
   @@index([active, status])
   @@index([active, hearingDate])
   @@index([active, paymentStatus])
+  @@index([active, caseNumber])
 }
 
 model Document {
@@ -91,6 +96,7 @@ model Document {
   storedPath   String
   mimeType     String
   sizeBytes    Int
+  content      Bytes?    // Optional PostgreSQL BYTEA persistence fallback for ephemeral hosts (never loaded in list queries)
   version      Int       @default(1)
   isCurrent    Boolean   @default(true)
   reportNumber String?
@@ -100,6 +106,51 @@ model Document {
 
   @@index([courtCaseId, kind, isCurrent])
   @@index([courtCaseId, uploadedAt])
+}
+
+model ExternalSubmission {
+  id                 String     @id @default(cuid())
+  channel            String     @default("google_forms")
+  externalFormId     String
+  externalResponseId String
+  submittedAt        DateTime
+  respondentEmail    String?
+  identityVerified   Boolean    @default(false)
+  processingStatus   String     // IMPORTED | PENDING_REVIEW | REJECTED | FAILED
+  reviewReason       String?
+  courtNumber        String
+  caseNumber         String
+  contemptNumber     String?
+  ritNumber          String?
+  token              String?
+  status             String
+  hearingDateRaw     String     // YYYY-MM-DD (IST)
+  complianceAmount   Float?
+  docOriginalName    String?
+  docStoredPath      String?
+  docMimeType        String?
+  docSizeBytes       Int?
+  docSha256          String?
+  docContent         Bytes?     // Staged document bytes until approved/imported (never loaded in list queries)
+  courtCaseId        String?    @unique
+  courtCase          CourtCase? @relation(fields: [courtCaseId], references: [id])
+  conflictCaseId     String?
+  assignedAdvocateId String?
+  assignedAdvocate   User?      @relation("ExternalSubmissionAdvocate", fields: [assignedAdvocateId], references: [id])
+  reviewedById       String?
+  reviewedBy         User?      @relation("ExternalSubmissionReviewer", fields: [reviewedById], references: [id])
+  reviewedAt         DateTime?
+  reviewNotes        String?
+  rawPayloadJson     String?
+  createdAt          DateTime   @default(now())
+  updatedAt          DateTime   @updatedAt
+
+  @@unique([channel, externalFormId, externalResponseId])
+  @@index([processingStatus, createdAt])
+  @@index([externalResponseId])
+  @@index([conflictCaseId])
+  @@index([assignedAdvocateId])
+  @@index([reviewedById])
 }
 
 model Meeting {

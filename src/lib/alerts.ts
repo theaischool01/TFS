@@ -177,6 +177,7 @@ export interface DashboardCourtCaseInput {
   rejectionRemark?: string | null;
   rejectedOn?: Date | null;
   rejectedBy?: { name: string } | null;
+  sourceChannel?: string;
   documents?: DashboardCourtCaseDocumentInput[];
   active: boolean;
 }
@@ -1605,6 +1606,11 @@ export function buildSecretaryDashboardData(
         rejection_remark: c.rejectionRemark ?? null,
         rejected_on_ist: c.rejectedOn ? formatDateTimeIST(c.rejectedOn) : null,
         rejected_by_name: c.rejectedBy?.name ?? null,
+        source_channel: c.sourceChannel ?? "web_portal",
+        source_label:
+          c.sourceChannel === "google_forms"
+            ? "Received via Google Form"
+            : null,
         payment_url:
           c.paymentStatus === "Pending"
             ? buildCompliancePaymentUrl(c.id)

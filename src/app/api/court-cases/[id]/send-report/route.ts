@@ -26,6 +26,7 @@ export async function POST(
       include: {
         documents: {
           where: { kind: "COMPLIANCE_REPORT", isCurrent: true },
+          select: { id: true, reportNumber: true, originalName: true },
         },
       },
     });

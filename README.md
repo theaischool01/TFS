@@ -82,6 +82,18 @@ Demo credentials are not shown anywhere in the application UI. All seeded accoun
 - Schema migrations (`npx prisma migrate deploy`) use `DIRECT_URL` directly against the unpooled Neon endpoint.
 - Historical SQLite migrations are archived in `prisma/migrations_sqlite_archive/`.
 
+## Google Forms integration & persistent storage (Railway)
+
+- Server-to-server intake endpoint: `POST /api/integrations/google-forms` (HMAC-SHA256 signed with `X-GF-Timestamp` and `X-GF-Signature`).
+- Ready-to-paste Google Apps Script: `scripts/google-forms/Code.gs`.
+- Required Railway environment variables to enable Google Forms intake:
+  - `GOOGLE_FORMS_INTEGRATION_ENABLED=true`
+  - `GOOGLE_FORMS_WEBHOOK_SECRET` (random string, at least 24–32 characters; must match Apps Script `WEBHOOK_SECRET`)
+  - `GOOGLE_FORMS_ALLOWED_FORM_ID` (Google Form ID)
+  - `GOOGLE_FORMS_MAX_SKEW_SECONDS=300`
+  - `STORAGE_MODE=hybrid` (persists uploaded PDFs/DOC/DOCX and generated compliance reports to both disk and PostgreSQL `BYTEA` so downloads survive ephemeral Railway container redeploys even without a Volume; optionally attach a Railway Volume at `/app/storage`).
+- Unverified Google Form submissions or submissions matching an existing active case enter the **Google Form Intake Queue** (Pending Review) on `/dashboard/court-cases` without affecting official dashboard counts until approved by an Advocate or Admin.
+
 ## Connecting real external APIs later
 
 External integration adapters live in `src/lib/integrations/`:

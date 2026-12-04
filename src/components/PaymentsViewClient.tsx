@@ -461,7 +461,12 @@ export function PaymentsViewClient({ userRole }: { userRole: UserRole }) {
                     {p.court_number}
                   </td>
                   <td className="border-r border-gray-200 px-2.5 py-2 font-medium text-navy hover:underline whitespace-nowrap">
-                    {p.case_number}
+                    <div>{p.case_number}</div>
+                    {p.source_channel === "google_forms" && (
+                      <span className="inline-block mt-0.5 text-[10px] font-normal no-underline px-1.5 py-0.5 rounded-sm border border-gray-300 bg-gray-100 text-gray-700">
+                        Received via Google Form
+                      </span>
+                    )}
                   </td>
                   <td className="border-r border-gray-200 px-2.5 py-2 text-right font-medium whitespace-nowrap tabular-nums">
                     {formatAmountINR(p.compliance_amount)}

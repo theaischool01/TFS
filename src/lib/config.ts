@@ -103,6 +103,12 @@ const rawEnvSchema = z.object({
   ALERT_MEETING_HOURS: positiveInt(24),
   PAYMENT_LINK_BASE_URL: paymentLinkUrl,
   UPLOAD_STORAGE_DIR: z.string().trim().optional().default("./storage"),
+  STORAGE_MODE: z.enum(["hybrid", "local", "database"]).default("hybrid"),
+
+  GOOGLE_FORMS_INTEGRATION_ENABLED: booleanString.default("false"),
+  GOOGLE_FORMS_WEBHOOK_SECRET: z.string().trim().optional().default(""),
+  GOOGLE_FORMS_ALLOWED_FORM_ID: z.string().trim().optional().default(""),
+  GOOGLE_FORMS_MAX_SKEW_SECONDS: positiveInt(300),
 
   ECOURTS_API_ENABLED: booleanString.default("false"),
   ECOURTS_API_BASE_URL: optionalUrl,
@@ -175,6 +181,13 @@ export interface AppConfig {
   };
   paymentLinkBaseUrl: string;
   uploadStorageDir: string;
+  storageMode: "hybrid" | "local" | "database";
+  googleForms: {
+    enabled: boolean;
+    webhookSecret: string;
+    allowedFormId: string;
+    maxSkewSeconds: number;
+  };
   integrations: Record<IntegrationKey, ExternalServiceConfig>;
 }
 
@@ -192,6 +205,16 @@ export function loadAndValidateConfig(
   }
 
   const parsed = result.data;
+
+  if (
+    parsed.GOOGLE_FORMS_INTEGRATION_ENABLED &&
+    parsed.GOOGLE_FORMS_WEBHOOK_SECRET.length < 24
+  ) {
+    throw new Error(
+      "Environment validation failed:\n  - GOOGLE_FORMS_WEBHOOK_SECRET: Must be at least 24 characters long when GOOGLE_FORMS_INTEGRATION_ENABLED=true"
+    );
+  }
+
   return {
     appName: parsed.APP_NAME,
     appEnv: parsed.APP_ENV,
@@ -206,6 +229,13 @@ export function loadAndValidateConfig(
     },
     paymentLinkBaseUrl: parsed.PAYMENT_LINK_BASE_URL,
     uploadStorageDir: parsed.UPLOAD_STORAGE_DIR,
+    storageMode: parsed.STORAGE_MODE,
+    googleForms: {
+      enabled: parsed.GOOGLE_FORMS_INTEGRATION_ENABLED,
+      webhookSecret: parsed.GOOGLE_FORMS_WEBHOOK_SECRET,
+      allowedFormId: parsed.GOOGLE_FORMS_ALLOWED_FORM_ID,
+      maxSkewSeconds: parsed.GOOGLE_FORMS_MAX_SKEW_SECONDS,
+    },
     integrations: {
       ecourts: {
         key: "ecourts",
