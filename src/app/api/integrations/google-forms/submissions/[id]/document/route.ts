@@ -19,6 +19,7 @@ export async function GET(
     where: { id },
     select: {
       id: true,
+      channel: true,
       docOriginalName: true,
       docStoredPath: true,
       docMimeType: true,
@@ -27,7 +28,11 @@ export async function GET(
     },
   });
 
-  if (!sub || !sub.docStoredPath) {
+  if (
+    !sub ||
+    sub.channel !== "google_forms" ||
+    (!sub.docStoredPath && !sub.courtCaseId)
+  ) {
     return NextResponse.json(
       { error: "Staged submission document not found" },
       { status: 404 }
@@ -35,10 +40,10 @@ export async function GET(
   }
 
   try {
-    let targetPath = sub.docStoredPath;
+    let targetPath = sub.docStoredPath ?? "";
     let fallbackBytes = sub.docContent;
     // If already imported and cleared from submission staging, fall back to linked Document
-    if (sub.courtCaseId && (!fallbackBytes || fallbackBytes.length === 0)) {
+    if (sub.courtCaseId && (!targetPath || !fallbackBytes || fallbackBytes.length === 0)) {
       const linkedDoc = await prisma.document.findFirst({
         where: { courtCaseId: sub.courtCaseId, kind: "CASE_DOCUMENT" },
         orderBy: { version: "asc" },
@@ -48,6 +53,13 @@ export async function GET(
         targetPath = linkedDoc.storedPath;
         fallbackBytes = linkedDoc.content;
       }
+    }
+
+    if (!targetPath && (!fallbackBytes || fallbackBytes.length === 0)) {
+      return NextResponse.json(
+        { error: "Staged submission document not found" },
+        { status: 404 }
+      );
     }
 
     const fileBytes = await readDocumentBufferWithFallback(

@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { requirePageAuth } from "@/lib/auth";
 import { AppShell } from "@/components/AppShell";
 import { AdvocateDashboardClient } from "@/components/AdvocateDashboardClient";
@@ -9,7 +10,15 @@ export default async function CourtCasesPage() {
 
   return (
     <AppShell user={user}>
-      <AdvocateDashboardClient />
+      <Suspense
+        fallback={
+          <div className="text-sm text-gray-600 py-4">
+            Loading court cases...
+          </div>
+        }
+      >
+        <AdvocateDashboardClient />
+      </Suspense>
     </AppShell>
   );
 }

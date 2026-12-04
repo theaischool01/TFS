@@ -11,6 +11,7 @@ interface NavItem {
   href: string;
   roles: UserRole[];
   group: "main" | "admin";
+  icon?: "whatsapp";
 }
 
 const NAV_ITEMS: NavItem[] = [
@@ -31,6 +32,13 @@ const NAV_ITEMS: NavItem[] = [
     href: "/dashboard/payments",
     roles: ["advocate", "admin"],
     group: "main",
+  },
+  {
+    label: "WhatsApp Simulator",
+    href: "/dashboard/whatsapp-simulator",
+    roles: ["advocate", "admin"],
+    group: "main",
+    icon: "whatsapp",
   },
   {
     label: "Meetings",
@@ -151,13 +159,36 @@ export function AppShell({ user, children }: Props) {
                       <Link
                         href={item.href}
                         onClick={() => setMenuOpen(false)}
-                        className={`block px-2.5 py-1.5 text-sm rounded-sm ${
+                        className={`flex items-center gap-2 px-2.5 py-1.5 text-sm rounded-sm ${
                           active
                             ? "bg-navy text-white font-medium"
                             : "text-gray-800 hover:bg-gray-200"
                         }`}
                       >
-                        {item.label}
+                        {item.icon === "whatsapp" && (
+                          <svg
+                            viewBox="0 0 20 20"
+                            fill="none"
+                            aria-hidden="true"
+                            className={`w-4 h-4 shrink-0 ${
+                              active ? "text-emerald-200" : "text-emerald-700"
+                            }`}
+                          >
+                            <path
+                              d="M10 2.25a7.5 7.5 0 0 0-6.48 11.27L2.5 17.5l4.12-1.01A7.5 7.5 0 1 0 10 2.25Z"
+                              stroke="currentColor"
+                              strokeWidth="1.6"
+                              strokeLinejoin="round"
+                            />
+                            <path
+                              d="M6.8 8.8h6.4M6.8 11.4h4.2"
+                              stroke="currentColor"
+                              strokeWidth="1.5"
+                              strokeLinecap="round"
+                            />
+                          </svg>
+                        )}
+                        <span>{item.label}</span>
                       </Link>
                     </li>
                   );

@@ -7,6 +7,7 @@ import {
   useState,
   type FormEvent,
 } from "react";
+import { useSearchParams } from "next/navigation";
 import {
   COURT_CASE_STATUSES,
   PAYMENT_STATUSES,
@@ -40,6 +41,10 @@ interface CourtCaseRow extends SecretaryCourtCaseRow {
 }
 
 export function AdvocateDashboardClient() {
+  const searchParams = useSearchParams();
+  const focusCaseId = searchParams.get("caseId");
+  const openedCaseIdRef = useRef<string | null>(null);
+
   const [cases, setCases] = useState<CourtCaseRow[]>([]);
   const [awaitingApprovalCount, setAwaitingApprovalCount] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -96,6 +101,15 @@ export function AdvocateDashboardClient() {
   useEffect(() => {
     void fetchCases();
   }, [fetchCases]);
+
+  useEffect(() => {
+    if (!focusCaseId || openedCaseIdRef.current === focusCaseId) return;
+    const match = cases.find((c) => c.id === focusCaseId);
+    if (match) {
+      openedCaseIdRef.current = focusCaseId;
+      setHistoryItem(buildCourtCaseDetail(match));
+    }
+  }, [cases, focusCaseId]);
 
   useEffect(() => {
     function handleStorage(e: StorageEvent) {
@@ -645,7 +659,12 @@ export function AdvocateDashboardClient() {
                 </tr>
               ) : (
                 cases.map((c) => (
-                  <tr key={c.id} className="hover:bg-gray-50 align-top">
+                  <tr
+                    key={c.id}
+                    className={`hover:bg-gray-50 align-top ${
+                      focusCaseId === c.id ? "bg-emerald-50/70" : ""
+                    }`}
+                  >
                     <td className="border border-gray-300 px-3 py-2">
                       <div className="font-medium text-gray-900">
                         {c.case_number}
@@ -653,9 +672,16 @@ export function AdvocateDashboardClient() {
                       <div className="text-xs text-gray-600">
                         {c.court_number}
                       </div>
-                      {c.source_channel === "google_forms" && (
-                        <span className="inline-block mt-0.5 text-[10px] font-medium px-1.5 py-0.5 rounded-sm border border-gray-300 bg-gray-100 text-gray-700">
-                          Received via Google Form
+                      {c.source_label && (
+                        <span
+                          className={`inline-block mt-0.5 text-[10px] font-medium px-1.5 py-0.5 rounded-sm border ${
+                            c.source_channel === "whatsapp_simulator" ||
+                            c.source_channel === "whatsapp_live"
+                              ? "border-emerald-300 bg-emerald-50 text-emerald-800"
+                              : "border-gray-300 bg-gray-100 text-gray-700"
+                          }`}
+                        >
+                          {c.source_label}
                         </span>
                       )}
                       {(c.contempt_number || c.rit_number || c.token) && (

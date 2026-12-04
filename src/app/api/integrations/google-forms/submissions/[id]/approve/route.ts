@@ -68,9 +68,9 @@ export async function POST(
       where: { id },
     });
 
-    if (!submission) {
+    if (!submission || submission.channel !== "google_forms") {
       return NextResponse.json(
-        { error: "External submission not found" },
+        { error: "Google Form submission not found" },
         { status: 404 }
       );
     }

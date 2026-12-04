@@ -39,11 +39,11 @@ export async function POST(
 
     const existing = await prisma.externalSubmission.findUnique({
       where: { id },
-      select: { id: true, processingStatus: true },
+      select: { id: true, channel: true, processingStatus: true },
     });
-    if (!existing) {
+    if (!existing || existing.channel !== "google_forms") {
       return NextResponse.json(
-        { error: "External submission not found" },
+        { error: "Google Form submission not found" },
         { status: 404 }
       );
     }

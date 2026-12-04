@@ -21,6 +21,7 @@ export async function GET(request: Request) {
     );
   }
 
+  // Exclusively scoped to Google Forms submissions across all status tabs and counters.
   const [rows, groupedCounts, advocates] = await Promise.all([
     prisma.externalSubmission.findMany({
       where: {
@@ -150,9 +151,10 @@ export async function GET(request: Request) {
         doc_original_name: r.docOriginalName,
         doc_mime_type: r.docMimeType,
         doc_size_bytes: r.docSizeBytes,
-        doc_download_url: r.docStoredPath
-          ? `/api/integrations/google-forms/submissions/${r.id}/document`
-          : null,
+        doc_download_url:
+          r.docStoredPath || r.courtCaseId
+            ? `/api/integrations/google-forms/submissions/${r.id}/document`
+            : null,
         court_case_id: r.courtCaseId,
         conflict_case: conflictCase
           ? {

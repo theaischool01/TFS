@@ -1,5 +1,9 @@
 import { getConfig } from "./config";
-import { formatAmountINR, SECRETARIAT_STAGES } from "./constants";
+import {
+  formatAmountINR,
+  getExternalSourceLabel,
+  SECRETARIAT_STAGES,
+} from "./constants";
 import {
   addDaysToISTDateString,
   diffHours,
@@ -1607,10 +1611,7 @@ export function buildSecretaryDashboardData(
         rejected_on_ist: c.rejectedOn ? formatDateTimeIST(c.rejectedOn) : null,
         rejected_by_name: c.rejectedBy?.name ?? null,
         source_channel: c.sourceChannel ?? "web_portal",
-        source_label:
-          c.sourceChannel === "google_forms"
-            ? "Received via Google Form"
-            : null,
+        source_label: getExternalSourceLabel(c.sourceChannel),
         payment_url:
           c.paymentStatus === "Pending"
             ? buildCompliancePaymentUrl(c.id)

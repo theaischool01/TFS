@@ -3,6 +3,7 @@ import type { Prisma } from "@prisma/client";
 import {
   COURT_CASE_STATUSES,
   SOURCE_CHANNEL_LABELS,
+  getExternalSourceLabel,
   type CourtCaseStatus,
   type SourceChannel,
   type UserRole,
@@ -192,6 +193,40 @@ export async function findConflictingActiveCourtCase(
   if (exact) return exact;
 
   return candidates.find((c) => normalizeCaseKey(c.caseNumber) === normCase) ?? null;
+}
+
+// Strict (Court Number + Case Number) active duplicate check used by the WhatsApp Simulator.
+export async function findExactActiveCourtCaseDuplicate(
+  courtNumber: string,
+  caseNumber: string
+): Promise<{
+  id: string;
+  courtNumber: string;
+  caseNumber: string;
+  status: string;
+  paymentStatus: string;
+} | null> {
+  const normCourt = normalizeCaseKey(courtNumber);
+  const normCase = normalizeCaseKey(caseNumber);
+
+  const activeCases = await prisma.courtCase.findMany({
+    where: { active: true },
+    select: {
+      id: true,
+      courtNumber: true,
+      caseNumber: true,
+      status: true,
+      paymentStatus: true,
+    },
+  });
+
+  return (
+    activeCases.find(
+      (c) =>
+        normalizeCaseKey(c.courtNumber) === normCourt &&
+        normalizeCaseKey(c.caseNumber) === normCase
+    ) ?? null
+  );
 }
 
 export interface StagedCaseDocumentInput {
@@ -438,8 +473,7 @@ export function serializeCourtCaseWithRole(
     rejected_on_ist: c.rejectedOn ? formatDateTimeIST(c.rejectedOn) : null,
     rejected_by_name: c.rejectedBy?.name ?? null,
     source_channel: sourceChannel,
-    source_label:
-      sourceChannel === "google_forms" ? "Received via Google Form" : null,
+    source_label: getExternalSourceLabel(sourceChannel),
     payment_url:
       c.paymentStatus === "Pending" &&
       (viewerRole === "secretary" || viewerRole === "admin")

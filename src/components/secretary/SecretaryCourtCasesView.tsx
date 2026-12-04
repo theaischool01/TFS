@@ -750,9 +750,16 @@ export function SecretaryCourtCasesView() {
                       <div className="text-xs text-gray-600">
                         {c.court_number}
                       </div>
-                      {c.source_channel === "google_forms" && (
-                        <span className="inline-block mt-0.5 text-[10px] font-medium px-1.5 py-0.5 rounded-sm border border-gray-300 bg-gray-100 text-gray-700">
-                          Received via Google Form
+                      {c.source_label && (
+                        <span
+                          className={`inline-block mt-0.5 text-[10px] font-medium px-1.5 py-0.5 rounded-sm border ${
+                            c.source_channel === "whatsapp_simulator" ||
+                            c.source_channel === "whatsapp_live"
+                              ? "border-emerald-300 bg-emerald-50 text-emerald-800"
+                              : "border-gray-300 bg-gray-100 text-gray-700"
+                          }`}
+                        >
+                          {c.source_label}
                         </span>
                       )}
                       {(c.contempt_number || c.rit_number || c.token) && (

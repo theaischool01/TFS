@@ -41,13 +41,27 @@ export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
 export const DOCUMENT_KINDS = ["CASE_DOCUMENT", "COMPLIANCE_REPORT"] as const;
 export type DocumentKind = (typeof DOCUMENT_KINDS)[number];
 
-export const SOURCE_CHANNELS = ["web_portal", "google_forms"] as const;
+export const SOURCE_CHANNELS = [
+  "web_portal",
+  "google_forms",
+  "whatsapp_simulator",
+  "whatsapp_live",
+] as const;
 export type SourceChannel = (typeof SOURCE_CHANNELS)[number];
 
 export const SOURCE_CHANNEL_LABELS: Record<SourceChannel, string> = {
   web_portal: "Web Portal",
   google_forms: "Received via Google Form",
+  whatsapp_simulator: "Received via WhatsApp Simulator",
+  whatsapp_live: "Received via WhatsApp",
 };
+
+export function getExternalSourceLabel(
+  sourceChannel: string | null | undefined
+): string | null {
+  if (!sourceChannel || sourceChannel === "web_portal") return null;
+  return SOURCE_CHANNEL_LABELS[sourceChannel as SourceChannel] ?? null;
+}
 
 export const EXTERNAL_SUBMISSION_STATUSES = [
   "IMPORTED",

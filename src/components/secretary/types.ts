@@ -1,5 +1,5 @@
 import type { DetailDrawerItem } from "@/components/DetailHistoryDrawer";
-import { formatAmountINR } from "@/lib/constants";
+import { formatAmountINR, getExternalSourceLabel } from "@/lib/constants";
 import { formatTime12hIST } from "@/lib/datetime";
 import type {
   CourtCaseBucket,
@@ -298,10 +298,12 @@ export function buildCourtCaseDetail(
       value: `${c.rejection_remark}${c.rejected_by_name ? ` — ${c.rejected_by_name}` : ""}`,
     });
   }
-  if (c.source_channel === "google_forms") {
+  const sourceLabel =
+    c.source_label || getExternalSourceLabel(c.source_channel);
+  if (sourceLabel) {
     fields.push({
       label: "Source",
-      value: "Received via Google Form",
+      value: sourceLabel,
     });
   }
 

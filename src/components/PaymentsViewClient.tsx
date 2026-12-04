@@ -462,9 +462,16 @@ export function PaymentsViewClient({ userRole }: { userRole: UserRole }) {
                   </td>
                   <td className="border-r border-gray-200 px-2.5 py-2 font-medium text-navy hover:underline whitespace-nowrap">
                     <div>{p.case_number}</div>
-                    {p.source_channel === "google_forms" && (
-                      <span className="inline-block mt-0.5 text-[10px] font-normal no-underline px-1.5 py-0.5 rounded-sm border border-gray-300 bg-gray-100 text-gray-700">
-                        Received via Google Form
+                    {p.source_label && (
+                      <span
+                        className={`inline-block mt-0.5 text-[10px] font-normal no-underline px-1.5 py-0.5 rounded-sm border ${
+                          p.source_channel === "whatsapp_simulator" ||
+                          p.source_channel === "whatsapp_live"
+                            ? "border-emerald-300 bg-emerald-50 text-emerald-800"
+                            : "border-gray-300 bg-gray-100 text-gray-700"
+                        }`}
+                      >
+                        {p.source_label}
                       </span>
                     )}
                   </td>
